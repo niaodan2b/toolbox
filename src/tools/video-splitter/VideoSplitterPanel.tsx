@@ -19,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { dirname } from "@/lib/path";
 import { cn } from "@/lib/utils";
 import {
   buildOutputFilename,
@@ -211,6 +212,8 @@ export function VideoSplitterPanel() {
     [mediaName],
   );
 
+  const outputDir = useMemo(() => (mediaPath ? dirname(mediaPath) : null), [mediaPath]);
+
   const canExport =
     tauriEnv &&
     ffmpegReady === true &&
@@ -363,11 +366,10 @@ export function VideoSplitterPanel() {
     const selectedSegments = segments.filter((_, index) => selectedSegmentIndices.has(index));
     setSegmentDialogOpen(false);
 
-    const outputDir = await open({
-      multiple: false,
-      directory: true,
-    });
-    if (!outputDir || Array.isArray(outputDir)) return;
+    if (!outputDir) {
+      toast.error("无法确定源文件所在目录");
+      return;
+    }
 
     const payload = selectedSegments.map((segment) => ({
       start: segment.start,
@@ -386,6 +388,7 @@ export function VideoSplitterPanel() {
       });
 
       setExportProgress(`完成，共导出 ${written.length} 个片段`);
+      toast.success(`已导出到 ${outputDir}`);
       setMarkers([]);
       setMarkerInputs({});
       setInvalidMarkerIds(new Set());
@@ -636,6 +639,14 @@ export function VideoSplitterPanel() {
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-3">
+            {outputDir && (
+              <span
+                className="mr-auto truncate text-sm text-muted-foreground"
+                title={outputDir}
+              >
+                输出到：{outputDir}
+              </span>
+            )}
             {exportProgress && (
               <span className="text-sm text-muted-foreground">{exportProgress}</span>
             )}
@@ -711,17 +722,25 @@ export function VideoSplitterPanel() {
               })}
             </ul>
 
-            <div className="flex justify-end gap-2 border-t px-6 py-4">
-              <Button variant="outline" onClick={() => setSegmentDialogOpen(false)}>
-                取消
-              </Button>
-              <Button
-                onClick={handleConfirmExport}
-                disabled={selectedSegmentIndices.size === 0}
+            <div className="flex items-center justify-between gap-3 border-t px-6 py-4">
+              <span
+                className="min-w-0 truncate text-xs text-muted-foreground"
+                title={outputDir ?? undefined}
               >
-                <Scissors />
-                导出选中片段
-              </Button>
+                导出到源文件所在目录
+              </span>
+              <div className="flex shrink-0 gap-2">
+                <Button variant="outline" onClick={() => setSegmentDialogOpen(false)}>
+                  取消
+                </Button>
+                <Button
+                  onClick={handleConfirmExport}
+                  disabled={selectedSegmentIndices.size === 0}
+                >
+                  <Scissors />
+                  导出选中片段
+                </Button>
+              </div>
             </div>
           </div>
         </div>

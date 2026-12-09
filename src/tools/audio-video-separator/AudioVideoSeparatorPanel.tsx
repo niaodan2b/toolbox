@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Film, Music, Video } from "lucide-react";
+import { Film, FolderOpen, Music, Video } from "lucide-react";
 import { convertFileSrc, invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { dirname } from "@/lib/path";
 import { cn } from "@/lib/utils";
 import {
   buildOutputFilenames,
@@ -37,6 +38,8 @@ export function AudioVideoSeparatorPanel() {
     const { baseName, ext } = splitBaseNameAndExt(videoName);
     return buildOutputFilenames(baseName, ext);
   }, [videoName]);
+
+  const outputDir = useMemo(() => (videoPath ? dirname(videoPath) : null), [videoPath]);
 
   useEffect(() => {
     if (!tauriEnv) return;
@@ -135,11 +138,10 @@ export function AudioVideoSeparatorPanel() {
   const handleSeparate = async () => {
     if (!videoPath || !outputFilenames || !tauriEnv) return;
 
-    const outputDir = await open({
-      multiple: false,
-      directory: true,
-    });
-    if (!outputDir || Array.isArray(outputDir)) return;
+    if (!outputDir) {
+      toast.error("无法确定源视频所在目录");
+      return;
+    }
 
     setExporting(true);
     setExportProgress("正在分离音视频...");
@@ -153,7 +155,7 @@ export function AudioVideoSeparatorPanel() {
       });
 
       setExportProgress(`完成，已导出 ${written.length} 个文件`);
-      toast.success("音视频分离完成");
+      toast.success(`已分离到 ${outputDir}`);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       setExportProgress("");
@@ -229,7 +231,15 @@ export function AudioVideoSeparatorPanel() {
 
           {outputFilenames && (
             <div className="rounded-md border px-4 py-3 text-sm">
-              <div className="font-medium">将导出以下文件</div>
+              <div className="font-medium">将在源视频所在目录导出以下文件</div>
+              {outputDir && (
+                <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <FolderOpen className="size-3.5 shrink-0" />
+                  <span className="truncate" title={outputDir}>
+                    {outputDir}
+                  </span>
+                </div>
+              )}
               <ul className="mt-2 space-y-1.5 text-muted-foreground">
                 <li className="flex items-center gap-2">
                   <Music className="size-4 shrink-0" />
