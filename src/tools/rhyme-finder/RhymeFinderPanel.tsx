@@ -63,8 +63,11 @@ export function RhymeFinderPanel() {
   }, [selected]);
 
   const selectGroup = (label: string) => {
-    setSelected((prev) => (prev === label ? null : label));
+    const deselect = selected === label;
+    setSelected(deselect ? null : label);
     setPickedWords([]);
+    // 移动端选好韵部后收起选择区域，把空间让给字词列表
+    if (!deselect) setRhymeCollapsed(true);
   };
 
   const toggleWord = (word: string) => {
@@ -167,7 +170,7 @@ export function RhymeFinderPanel() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-3">
-                  {filtered.map((e) => {
+                  {filtered.map((e, i) => {
                     const words = [e.char, ...(charWords[e.char] ?? [])];
                     const hasPicked = words.some((word) => pickedSet.has(word));
                     return (
@@ -175,11 +178,19 @@ export function RhymeFinderPanel() {
                         <div
                           title={e.pinyin.join(" / ")}
                           className={cn(
-                            "text-lg font-medium leading-none",
+                            "flex items-baseline gap-1.5 text-lg font-medium leading-none",
                             hasPicked ? "text-primary" : "text-foreground",
                           )}
                         >
-                          {e.char}
+                          <span
+                            className={cn(
+                              "text-xs tabular-nums",
+                              hasPicked ? "text-primary" : "text-muted-foreground",
+                            )}
+                          >
+                            {i + 1}
+                          </span>
+                          <span>{e.char}</span>
                         </div>
                         <div className="mt-1.5 flex flex-wrap gap-1.5 sm:gap-2">
                           {words.map((word) => {
