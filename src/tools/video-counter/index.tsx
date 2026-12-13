@@ -4,7 +4,7 @@ import { VideoCounterPanel } from "./VideoCounterPanel";
 
 const videoCounterTool: ToolModule = {
   id: "video-counter",
-  name: "视频计时",
+  name: "时长统计",
   description: "统计多个视频文件的总时长（分钟数）",
   category: "媒体",
   icon: Video,

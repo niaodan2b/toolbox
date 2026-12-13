@@ -2,7 +2,6 @@
  * 工具注册表：新增工具只需在此 import 并加入数组。
  */
 import type { ToolModule } from "./types";
-import base64 from "./base64";
 import imageSlicer from "./image-slicer";
 import aspectCalculator from "./aspect-calculator";
 import bilibiliCoverPreview from "./bilibili-cover-preview";
@@ -13,7 +12,6 @@ import videoCounter from "./video-counter";
 import videoSplitter from "./video-splitter";
 
 export const tools: ToolModule[] = [
-  base64,
   imageSlicer,
   aspectCalculator,
   bilibiliCoverPreview,

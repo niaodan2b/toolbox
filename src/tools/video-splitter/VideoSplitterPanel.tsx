@@ -421,7 +421,7 @@ export function VideoSplitterPanel() {
 
       <Card className="flex flex-1 flex-col">
         <CardHeader>
-          <CardTitle>视频分割</CardTitle>
+          <CardTitle>切片</CardTitle>
         </CardHeader>
 
         <CardContent className="flex flex-1 flex-col gap-4">

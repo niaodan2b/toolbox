@@ -4,7 +4,7 @@ import { VideoSplitterPanel } from "./VideoSplitterPanel";
 
 const videoSplitterTool: ToolModule = {
   id: "video-splitter",
-  name: "视频分割",
+  name: "切片",
   description: "预览视频或音频并标记切割点，按时间点分割导出多个片段",
   category: "媒体",
   icon: Scissors,
