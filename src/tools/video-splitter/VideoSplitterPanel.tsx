@@ -20,7 +20,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { dirname } from "@/lib/path";
+import {
+  getFileName,
+  getMediaKind,
+  MEDIA_EXTENSIONS,
+  type FileKind,
+} from "@/lib/media";
 import { cn } from "@/lib/utils";
+import type { ToolComponentProps } from "../types";
 import {
   buildOutputFilename,
   computeSegments,
@@ -36,39 +43,19 @@ interface Marker {
   seconds: number;
 }
 
-const VIDEO_EXTENSIONS = ["mp4", "mkv", "webm", "avi", "mov", "flv", "wmv", "m4v"];
-const AUDIO_EXTENSIONS = ["mp3", "wav"];
-const MEDIA_EXTENSIONS = [...VIDEO_EXTENSIONS, ...AUDIO_EXTENSIONS];
-
-type MediaKind = "video" | "audio";
-
-function getExtension(path: string): string | undefined {
-  return path.split(".").pop()?.toLowerCase();
-}
-
-function isMediaFile(path: string): boolean {
-  const ext = getExtension(path);
-  return !!ext && MEDIA_EXTENSIONS.includes(ext);
-}
-
-function getMediaKind(path: string): MediaKind | null {
-  const ext = getExtension(path);
-  if (!ext) return null;
-  if (AUDIO_EXTENSIONS.includes(ext)) return "audio";
-  if (VIDEO_EXTENSIONS.includes(ext)) return "video";
-  return null;
-}
-
 let markerIdCounter = 0;
 function createMarkerId(): string {
   return `marker-${Date.now()}-${++markerIdCounter}`;
 }
 
-export function VideoSplitterPanel() {
+export function VideoSplitterPanel({
+  incomingFile,
+  onIncomingFileConsumed,
+}: ToolComponentProps) {
   const [ffmpegReady, setFfmpegReady] = useState<boolean | null>(null);
   const [mediaPath, setMediaPath] = useState<string | null>(null);
   const [mediaName, setMediaName] = useState("");
-  const [mediaKind, setMediaKind] = useState<MediaKind | null>(null);
+  const [mediaKind, setMediaKind] = useState<FileKind | null>(null);
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
@@ -114,15 +101,14 @@ export function VideoSplitterPanel() {
       }
 
       const kind = getMediaKind(selected);
-      if (!kind || !isMediaFile(selected)) {
+      if (!kind) {
         toast.error("请选择支持的媒体文件");
         return;
       }
 
-      const fileName = selected.split(/[/\\]/).pop() ?? selected;
       resetMediaState();
       setMediaPath(selected);
-      setMediaName(fileName);
+      setMediaName(getFileName(selected));
       setMediaKind(kind);
       setPreviewSrc(convertFileSrc(selected));
     },
@@ -177,7 +163,7 @@ export function VideoSplitterPanel() {
         if (payload.type !== "drop") return;
         if (!isPointInDropZone(payload.position.x, payload.position.y)) return;
 
-        const droppedMedia = payload.paths.find(isMediaFile);
+        const droppedMedia = payload.paths.find((path) => getMediaKind(path) !== null);
         if (!droppedMedia) {
           toast.error("请拖入支持的媒体文件");
           return;
@@ -196,6 +182,13 @@ export function VideoSplitterPanel() {
       setIsDragOver(false);
     };
   }, [exporting, loadMedia, markers.length, tauriEnv]);
+
+  // 从首页带入的文件：加载一次后清空待带入状态。
+  useEffect(() => {
+    if (!incomingFile) return;
+    loadMedia(incomingFile);
+    onIncomingFileConsumed?.();
+  }, [incomingFile, loadMedia, onIncomingFileConsumed]);
 
   const sortedMarkers = useMemo(
     () => [...markers].sort((a, b) => a.seconds - b.seconds),

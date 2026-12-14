@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Download, Menu, Wrench, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Download, Home, Menu, Wrench, X } from "lucide-react";
 import type { Update } from "@tauri-apps/plugin-updater";
 
 import { useActiveTool } from "@/hooks/useActiveTool";
@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Progress } from "@/components/ui/progress";
 import { findTool } from "@/tools/registry";
+import type { IncomingFile } from "@/tools/types";
 import { cn } from "@/lib/utils";
 import {
   checkAppUpdate,
@@ -30,9 +31,10 @@ import {
 } from "@/lib/updater";
 
 function App() {
-  const { activeId, setActive } = useActiveTool();
+  const { activeId, setActive, goHome } = useActiveTool();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const activeTool = findTool(activeId);
+  const [incoming, setIncoming] = useState<IncomingFile | null>(null);
   const [pendingUpdate, setPendingUpdate] = useState<Update | null>(null);
   const [updating, setUpdating] = useState(false);
   const [updateProgress, setUpdateProgress] = useState<UpdateProgress | null>(null);
@@ -40,6 +42,31 @@ function App() {
   const [checkingUpdate, setCheckingUpdate] = useState(isTauri);
 
   const closeDrawer = () => setDrawerOpen(false);
+
+  /** 从首页带入文件并打开对应工具 */
+  const handlePickFile = useCallback(
+    (toolId: string, path: string) => {
+      setIncoming({ toolId, path });
+      setActive(toolId);
+    },
+    [setActive],
+  );
+
+  const handleIncomingFileConsumed = useCallback(() => setIncoming(null), []);
+
+  /** 侧边栏直接选工具：丢弃首页还没带入的文件 */
+  const handleSelectTool = useCallback(
+    (id: string) => {
+      setIncoming(null);
+      setActive(id);
+    },
+    [setActive],
+  );
+
+  const handleGoHome = useCallback(() => {
+    setIncoming(null);
+    goHome();
+  }, [goHome]);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,13 +121,25 @@ function App() {
         <span className="truncate text-base font-semibold">
           {activeTool?.name ?? "工具箱"}
         </span>
+        {activeTool ? (
+          <button
+            type="button"
+            onClick={handleGoHome}
+            aria-label="返回首页"
+            title="返回首页"
+            className="hover:bg-accent ml-auto inline-flex size-9 shrink-0 items-center justify-center rounded-md"
+          >
+            <Home className="size-5" />
+          </button>
+        ) : null}
       </header>
 
       {/* 遵居侧边栏（桌面）与抽屉（移动） */}
       <Sidebar
         activeId={activeId}
-        onSelect={setActive}
+        onSelect={handleSelectTool}
         onAfterSelect={closeDrawer}
+        onHome={handleGoHome}
         appVersion={appVersion}
         checkingUpdate={checkingUpdate}
         style={{
@@ -125,7 +164,12 @@ function App() {
       )}
 
       <main className="min-h-0 flex-1 overflow-hidden">
-        <ToolHost activeId={activeId} onSelect={setActive} />
+        <ToolHost
+          activeId={activeId}
+          incoming={incoming}
+          onPickFile={handlePickFile}
+          onIncomingFileConsumed={handleIncomingFileConsumed}
+        />
       </main>
       <Toaster position="top-right" />
 

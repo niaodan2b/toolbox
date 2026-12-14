@@ -29,5 +29,9 @@ export function useActiveTool() {
     window.location.hash = `${HASH_PREFIX}${id}`;
   }, []);
 
-  return { activeId, setActive };
+  const goHome = useCallback(() => {
+    window.location.hash = "";
+  }, []);
+
+  return { activeId, setActive, goHome };
 }

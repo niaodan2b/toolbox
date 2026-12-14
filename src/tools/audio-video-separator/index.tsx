@@ -10,6 +10,7 @@ const audioVideoSeparatorTool: ToolModule = {
   icon: Film,
   component: AudioVideoSeparatorPanel,
   keywords: ["audio", "video", "分离", "提取", "ffmpeg", "音轨", "无声", "mp3"],
+  accepts: ["video"],
 };
 
 export default audioVideoSeparatorTool;

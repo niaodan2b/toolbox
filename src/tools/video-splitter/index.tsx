@@ -10,6 +10,7 @@ const videoSplitterTool: ToolModule = {
   icon: Scissors,
   component: VideoSplitterPanel,
   keywords: ["video", "视频", "音频", "audio", "mp3", "wav", "分割", "split", "ffmpeg", "标记", "切割"],
+  accepts: ["video", "audio"],
 };
 
 export default videoSplitterTool;

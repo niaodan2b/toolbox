@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
-import { Loader2, Search, Wrench } from "lucide-react";
+import { Home, Loader2, Search, Wrench } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { tools } from "@/tools/registry";
@@ -10,6 +10,8 @@ interface SidebarProps {
   onSelect: (id: string) => void;
   /** 选中工具后的回调（例如关闭移动端抽屉） */
   onAfterSelect?: () => void;
+  /** 返回首页（文件接收框） */
+  onHome?: () => void;
   /** 额外类名（例如控制定位与宽度） */
   className?: string;
   /** 额外内联样式（例如安全区域内边距） */
@@ -32,6 +34,7 @@ export function Sidebar({
   activeId,
   onSelect,
   onAfterSelect,
+  onHome,
   className,
   style,
   appVersion,
@@ -67,6 +70,20 @@ export function Sidebar({
           </span>
         ) : null}
         {checkingUpdate ? <Loader2 className="size-3 animate-spin text-muted-foreground" /> : null}
+        {onHome ? (
+          <button
+            type="button"
+            onClick={() => {
+              onHome();
+              onAfterSelect?.();
+            }}
+            aria-label="返回首页"
+            title="返回首页"
+            className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ml-auto inline-flex size-8 shrink-0 items-center justify-center rounded-md"
+          >
+            <Home className="size-4" />
+          </button>
+        ) : null}
       </div>
 
       <div className="p-3">

@@ -13,15 +13,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { dirname } from "@/lib/path";
+import { getFileName, isVideoFile, VIDEO_EXTENSIONS } from "@/lib/media";
 import { cn } from "@/lib/utils";
-import {
-  buildOutputFilenames,
-  isVideoFile,
-  splitBaseNameAndExt,
-  VIDEO_EXTENSIONS,
-} from "./utils";
+import type { ToolComponentProps } from "../types";
+import { buildOutputFilenames, splitBaseNameAndExt } from "./utils";
 
-export function AudioVideoSeparatorPanel() {
+export function AudioVideoSeparatorPanel({
+  incomingFile,
+  onIncomingFileConsumed,
+}: ToolComponentProps) {
   const [ffmpegReady, setFfmpegReady] = useState<boolean | null>(null);
   const [videoPath, setVideoPath] = useState<string | null>(null);
   const [videoName, setVideoName] = useState("");
@@ -55,9 +55,8 @@ export function AudioVideoSeparatorPanel() {
       return;
     }
 
-    const fileName = selected.split(/[/\\]/).pop() ?? selected;
     setVideoPath(selected);
-    setVideoName(fileName);
+    setVideoName(getFileName(selected));
     setPreviewSrc(convertFileSrc(selected));
     setExportProgress("");
   }, []);
@@ -134,6 +133,13 @@ export function AudioVideoSeparatorPanel() {
       unlisten?.();
     };
   }, [exporting, loadVideo, tauriEnv]);
+
+  // 从首页带入的文件：加载一次后清空待带入状态。
+  useEffect(() => {
+    if (!incomingFile) return;
+    loadVideo(incomingFile);
+    onIncomingFileConsumed?.();
+  }, [incomingFile, loadVideo, onIncomingFileConsumed]);
 
   const handleSeparate = async () => {
     if (!videoPath || !outputFilenames || !tauriEnv) return;
